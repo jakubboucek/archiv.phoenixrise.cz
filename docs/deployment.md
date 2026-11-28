@@ -3,8 +3,9 @@
 ## Current state
 
 The repository contains a ready-to-publish static archive in `public/`, with
-HTML pages stored as `path/index.html` and a root `404.html`. No site build is
-required. The migration script is not part of deployment.
+HTML pages stored as `path.html`, a root `index.html` and a root `404.html`. No
+site build or path conversion is required. This branch tests the original export
+layout using Workers URL handling.
 
 Cloudflare Workers Static Assets is configured in `wrangler.jsonc`. This branch
 contains no Firebase configuration or deployment workflows. Remote hosting,
@@ -33,11 +34,23 @@ The name must match the Worker selected for deployment. The
 compatibility date pins runtime behavior; it is not a date to update on every
 build. This is Workers configuration, not Pages `pages_build_output_dir`.
 
-Directory indexes preserve the existing URLs. `force-trailing-slash` explicitly
-preserves the site's URL convention; Workers also supports this convention for
-flat `.html` files, but reverting the directory migration is unnecessary.
+`force-trailing-slash` maps public URLs such as `/page/2/` to `public/page/2.html`
+and redirects the corresponding noncanonical URLs to the trailing-slash form.
+Validate this behavior on the branch preview before promoting it to production.
 `not_found_handling: 404-page` serves the nearest `404.html` with HTTP 404 for
 missing paths. Do not configure a single-page application fallback.
+
+The deployed preview returns the custom HTML with HTTP 404 only when the request
+has `Sec-Fetch-Mode: navigate`; `Accept: text/html` alone does not select it.
+Plain curl and non-navigation requests return HTTP 404 with the 9-byte body
+`Not found`. Test both cases instead of inferring browser behavior from curl.
+This matches the open [Cloudflare preview issue #118](https://github.com/cloudflare/developer-platform/issues/118).
+Wrangler 4.169.0's preview handler unconditionally builds an entry; its fallback
+`templates/no-op-worker.js` returns that exact body. Navigation asset preference
+bypasses the script and serves the custom 404. This is a preview limitation, not
+an intended general contract for an assets-only production site. Verify production
+separately after deployment of the same configuration; the previously inspected
+production URL served different routing and is not a controlled comparison.
 
 ## Git-connected Workers Builds
 
