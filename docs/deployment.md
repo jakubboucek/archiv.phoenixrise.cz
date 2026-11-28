@@ -79,6 +79,29 @@ Assets and compatibility settings remain at the top level. A successful
 Keep the production deploy command set to `npx wrangler deploy`; use preview
 only for preview builds. See [Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/).
 
+## HTTP behavior and caching
+
+Workers normalizes noncanonical HTML URLs with HTTP 307; Firebase used HTTP 301.
+Both target the trailing-slash URL. Canonical links and the sitemap retain the
+public hostname `archiv.phoenixrise.cz`. The custom Czech 404 intentionally differs
+from Firebase's default hosting error page.
+
+`public/_headers` sets `Cache-Control: public, max-age=86400` for all static asset
+responses, including HTML, CSS, JavaScript, images, fonts and custom 404 pages.
+Browsers may reuse these responses for 24 hours without a freshness check.
+Cloudflare's own asset caching is separate. The policy does not use `immutable`,
+because file contents can change at the same URL. Corrections may take up to
+24 hours to appear for returning visitors; CDN purges do not clear browser caches.
+
+Overlapping `_headers` rules concatenate repeated headers. When overriding a
+broad Cache-Control rule, detach it with `! Cache-Control` in the narrower rule
+before setting the new value. See [Headers](https://developers.cloudflare.com/workers/static-assets/headers/).
+
+Requests served as Static Assets are free and unlimited; Worker script invocations
+are metered separately. Request analytics alone do not establish billable Worker
+usage. This application has no `main` script or `run_worker_first` configuration.
+See [asset billing](https://developers.cloudflare.com/workers/static-assets/billing-and-limitations/).
+
 ## Cutover
 
 1. Disable both old Firebase workflows on GitHub before remote migration activity
