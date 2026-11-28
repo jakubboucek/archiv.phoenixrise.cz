@@ -1,2 +1,14 @@
 /*
+  Cache-Control: public, max-age=3600
+
+/wp-content/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/wp-includes/*
+  ! Cache-Control
+  Cache-Control: public, max-age=86400
+
+/static-archive-modifier.js
+  ! Cache-Control
   Cache-Control: public, max-age=86400
