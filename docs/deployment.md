@@ -86,12 +86,20 @@ Both target the trailing-slash URL. Canonical links and the sitemap retain the
 public hostname `archiv.phoenixrise.cz`. The custom Czech 404 intentionally differs
 from Firebase's default hosting error page.
 
-`public/_headers` sets `Cache-Control: public, max-age=86400` for all static asset
-responses, including HTML, CSS, JavaScript, images, fonts and custom 404 pages.
-Browsers may reuse these responses for 24 hours without a freshness check.
-Cloudflare's own asset caching is separate. The policy does not use `immutable`,
-because file contents can change at the same URL. Corrections may take up to
-24 hours to appear for returning visitors; CDN purges do not clear browser caches.
+`public/_headers` sets browser cache lifetimes by URL path:
+
+| URL pattern | Cache-Control | Lifetime |
+| --- | --- | --- |
+| `/*` (default, including HTML, sitemap, robots.txt and custom 404 pages) | `public, max-age=3600` | 1 hour |
+| `/wp-content/*` | `public, max-age=86400` | 24 hours |
+| `/wp-includes/*` | `public, max-age=86400` | 24 hours |
+| `/static-archive-modifier.js` | `public, max-age=86400` | 24 hours |
+
+Browsers may reuse these responses during the corresponding lifetime without a
+freshness check. Cloudflare's own asset caching is separate. The policy does not
+use `immutable`, because file contents can change at the same URL. Corrections
+may take up to 1 hour or 24 hours respectively to appear for returning visitors;
+CDN purges do not clear browser caches.
 
 Overlapping `_headers` rules concatenate repeated headers. When overriding a
 broad Cache-Control rule, detach it with `! Cache-Control` in the narrower rule
