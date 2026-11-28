@@ -1,111 +1,81 @@
 # Deployment
 
-## Current configuration
+## Current state
 
-The repository contains a ready-to-publish static site in `public/`. No dependency
-installation or build step is required. The HTML path migration script is not
-part of deployment.
+The repository contains a ready-to-publish static archive in `public/`, with
+HTML pages stored as `path/index.html` and a root `404.html`. No site build is
+required. The migration script is not part of deployment.
 
-This branch contains no Firebase deployment workflows. `firebase.json` and
-`.firebaserc` remain available for manual deployment. Cloudflare Pages deployment
-is not configured in this repository. Remote workflow enablement, running jobs,
-credentials and hosting state cannot be inferred from these local files.
+Cloudflare Workers Static Assets is configured in `wrangler.jsonc`. This branch
+contains no Firebase configuration or deployment workflows. Remote hosting,
+Git integration, workflow enablement and credentials have not been inspected.
 
-Other branches may still contain `firebase-hosting-merge.yml` (production pushes
-to `master`) and `firebase-hosting-pull-request.yml` (same-repository PR previews),
-using the `FIREBASE_SERVICE_ACCOUNT_PHOENIXRISE_CZ` secret. Local removal does not
-disable these remote workflows or cancel already running jobs.
+## Workers Static Assets
 
-## Cloudflare Pages options
+Cloudflare recommends Workers for new static sites. Use an assets-only Worker;
+no JavaScript entry point, `main`, assets binding, framework or database is needed.
+The root `wrangler.jsonc` contains:
 
-### Native Git integration
+```json
+{
+  "name": "archive-phoenixrise-cz",
+  "compatibility_date": "2026-11-28",
+  "assets": {
+    "directory": "./public",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
+```
 
-Cloudflare checks out the connected repository and publishes the configured
-output directory. For this standalone archive repository, use:
+The name must match the Worker selected for deployment. The
+compatibility date pins runtime behavior; it is not a date to update on every
+build. This is Workers configuration, not Pages `pages_build_output_dir`.
+
+Directory indexes preserve the existing URLs. `force-trailing-slash` explicitly
+preserves the site's URL convention; Workers also supports this convention for
+flat `.html` files, but reverting the directory migration is unnecessary.
+`not_found_handling: 404-page` serves the nearest `404.html` with HTTP 404 for
+missing paths. Do not configure a single-page application fallback.
+
+## Git-connected Workers Builds
+
+Use the Cloudflare Workers & Pages GitHub App, granting access to this repository.
+App installation and repository access are controlled in GitHub; the Worker Git
+connection and build triggers are configured in Cloudflare, outside Wrangler.
 
 | Setting | Value |
 | --- | --- |
-| Framework preset | None |
 | Production branch | `master` |
-| Root directory | Repository root (leave blank) |
-| Build command | Leave blank |
-| Build output directory | `public` |
+| Root directory | Repository root, not the local checkout name `archive` |
+| Build command | Empty |
+| Deploy command | `npx wrangler deploy` |
+| Asset directory | `./public`, configured in Wrangler |
 
-Do not set the root directory to `archive`: that is the local checkout name,
-not a directory inside this Git repository. No Firebase secrets or migration
-command are needed by Pages. Preview deployments are branch-based; they are not
-limited to branches with open PRs. Production auto-deploy and preview branch
-selection can be configured separately in Cloudflare.
+Preview branches must use the configured preview mechanism rather than the
+production deploy command. The current Workers Builds documentation uses
+`npx wrangler preview` by default. Pin Wrangler through a development dependency
+and lockfile for reproducible tooling if adopting this workflow; Node tooling
+uploads files, it does not build the archive.
 
-This is the simplest option for this static archive. Connecting Cloudflare does
-not disable GitHub Actions. The Cloudflare Workers & Pages GitHub App installation
-controls repository access in GitHub Settings > Applications > Installed GitHub
-Apps > Configure. Prefer access to selected repositories. User authorization is
-separate from the installation. The Pages project in Cloudflare controls which
-repository and branches deploy; no GitHub Actions YAML is required.
+## Cutover
 
-Build output and supported runtime settings can be versioned in `wrangler.jsonc`
-(for example `pages_build_output_dir`). App installation, repository connection
-and automatic branch deployment controls remain outside that file.
+1. Disable both old Firebase workflows on GitHub before remote migration activity
+   and cancel any queued/running deployments separately. Other branches may still
+   contain the workflow YAML; local deletion does not disable remote workflows.
+2. Keep Firebase Hosting serving traffic while preparing Workers.
+3. Connect the repository to Workers Builds and verify a
+   preview of the migrated branch: sitemap URLs, trailing slashes, assets and 404.
+4. Merge the migration to `master`, verify the Worker production deployment, then
+   configure the custom domain and DNS using Workers' domain setup.
+5. Revoke unused Firebase deployment credentials after the rollback window.
+   Removing the GitHub secret does not revoke its Google service-account key;
+   check for shared usage before revoking credentials or retiring hosting.
 
-### GitHub Actions with Direct Upload
+## References
 
-To retain deployment control in versioned workflow YAML, use
-`cloudflare/wrangler-action` to run:
-
-```sh
-wrangler pages deploy public --project-name=<pages-project> --branch=<branch>
-```
-
-Create the Pages project with production branch `master`. The action needs
-`CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, with the token granted
-Account / Cloudflare Pages / Edit for the intended account. GitHub deployment
-reporting additionally uses `GITHUB_TOKEN` with `contents: read` and
-`deployments: write`.
-
-A replacement workflow can preserve the current triggers: `push` on `master`
-for production and same-repository `pull_request` for previews. Explicitly pass
-the PR head branch and head commit to Wrangler for preview metadata instead of
-relying on GitHub's synthetic merge ref. Do not deploy untrusted PR code using
-`pull_request_target` and privileged credentials. Start with manual dispatch if
-automatic deployments should remain disabled during setup.
-
-Choose the project integration mode at creation: Cloudflare does not support
-switching project type in place. A Git-integrated project can nevertheless have
-automatic builds disabled and accept Wrangler uploads. Avoid enabling two
-deployment mechanisms for the same change.
-
-## Cutover prerequisites
-
-- Before pushing or opening a PR, disable both Firebase workflows in GitHub's
-  Actions UI and cancel any queued or running deployments. This prevents versions
-  on other branches from deploying while the removal is being merged. This is
-  a remote administrative step, not accomplished by deleting local YAML files.
-- Keep the current Firebase Hosting site and custom domain serving traffic while
-  Pages is prepared. Disabling CI deployment does not require deleting hosting.
-- Grant the Cloudflare GitHub App access to this repository, create the Pages
-  project, and set production branch `master`. Verify which branch is being
-  deployed; the migrated files initially live on `migrate-cf-pages`.
-- Verify a Pages preview: sitemap URLs, trailing slashes, assets, and HTTP 404
-  for nonexistent paths. Keep `public/404.html` at the root.
-- After preview verification, merge the migrated content to `master`, verify the
-  Pages production deployment, and add `archiv.phoenixrise.cz` as a Pages custom
-  domain before changing its DNS. For a zone managed in Cloudflare, confirming
-  the custom-domain DNS record can perform the DNS cutover itself.
-- Remove Firebase configuration and unused credentials once Firebase deployment
-  and rollback are no longer needed. Removing the GitHub secret does not revoke
-  the underlying Google service-account key. Revoke only the deployment key after
-  checking whether it is shared; do not delete an entire Firebase project or
-  service account merely to disconnect this repository.
-
-## Official references
-
-- [Build configuration](https://developers.cloudflare.com/pages/configuration/build-configuration/)
-- [Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
-- [Branch deployment controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
-- [Direct Upload with CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)
-- [GitHub App access](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)
-- [Wrangler configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/)
-- [Firebase GitHub integration](https://firebase.google.com/docs/hosting/github-integration)
-- [Disable GitHub workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
-- [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
+- [Cloudflare recommendation for new sites](https://developers.cloudflare.com/pages/)
+- [Pages to Workers migration](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/)
+- [HTML handling](https://developers.cloudflare.com/workers/static-assets/routing/advanced/html-handling/)
+- [Custom 404 pages](https://developers.cloudflare.com/workers/static-assets/routing/static-site-generation/)
+- [Workers Builds configuration](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
