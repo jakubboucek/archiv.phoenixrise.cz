@@ -17,6 +17,6 @@ It moves HTML files in place, preserves existing `index.html` files and the root
 `public/404.html` provides a Czech error message and a home-page link, using
 Firebase-derived styling. Keeping it at the root disables Pages' SPA fallback.
 
-The repository still deploys to Firebase through GitHub Actions. See
-[deployment notes](docs/deployment.md) for the current setup and Cloudflare Pages
-deployment options.
+This branch has no automatic deployment workflows. Firebase configuration remains
+available for manual deployment. See [deployment notes](docs/deployment.md) for
+the current setup and Cloudflare Pages deployment options.

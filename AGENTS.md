@@ -6,5 +6,5 @@
 - Publikovat přímo `public/`, bez buildu. `scripts/migrate-html-paths.py` je jednorázový nástroj pro převod `cesta.html` na `cesta/index.html`, nikoli build krok. Podporuje `--dry-run`, kontroluje kolize a při opakovaném spuštění nic nemění. Kořenový `404.html` a všechny `index.html` vynechává.
 - `public/404.html` obsahuje chybovou stránku s českým vysvětlením, odkazem na úvodní stránku a stylem odvozeným z Firebase. Současně vypíná implicitní SPA fallback Pages. Adresář `public/404/` obsahuje běžný článek, nikoli chybovou stránku.
 - `public/static-archive-modifier.js` odstraňuje některé neplatné odkazy na komentáře z HTML za běhu. Nález historických URL `/komentar/` proto není automaticky regresí migrace.
-- Firebase deployment z větve `master` a preview PR zajišťují workflow v `.github/workflows/`.
+- Tato větev neobsahuje Firebase deployment workflow. `firebase.json` a `.firebaserc` zůstávají pro případné ruční nasazení. Lokální odstranění workflow nevypíná workflow na GitHubu v jiných větvích ani běžící úlohy.
 - Současný deployment a možnosti jeho nahrazení popisuje [docs/deployment.md](docs/deployment.md). Cloudflare deployment zatím není v repozitáři implementován.

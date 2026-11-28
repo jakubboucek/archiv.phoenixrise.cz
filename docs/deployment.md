@@ -6,15 +6,15 @@ The repository contains a ready-to-publish static site in `public/`. No dependen
 installation or build step is required. The HTML path migration script is not
 part of deployment.
 
-Two GitHub Actions workflows currently deploy to Firebase:
+This branch contains no Firebase deployment workflows. `firebase.json` and
+`.firebaserc` remain available for manual deployment. Cloudflare Pages deployment
+is not configured in this repository. Remote workflow enablement, running jobs,
+credentials and hosting state cannot be inferred from these local files.
 
-- `firebase-hosting-merge.yml`: pushes to `master` deploy the live channel.
-- `firebase-hosting-pull-request.yml`: pull request events deploy a preview when
-  the source branch belongs to this repository; fork PRs are skipped.
-
-Both use `FirebaseExtended/action-hosting-deploy@v0` and the
-`FIREBASE_SERVICE_ACCOUNT_PHOENIXRISE_CZ` secret. Neither builds the site.
-Cloudflare Pages deployment is not configured in this repository.
+Other branches may still contain `firebase-hosting-merge.yml` (production pushes
+to `master`) and `firebase-hosting-pull-request.yml` (same-repository PR previews),
+using the `FIREBASE_SERVICE_ACCOUNT_PHOENIXRISE_CZ` secret. Local removal does not
+disable these remote workflows or cancel already running jobs.
 
 ## Cloudflare Pages options
 
@@ -37,8 +37,16 @@ command are needed by Pages. Preview deployments are branch-based; they are not
 limited to branches with open PRs. Production auto-deploy and preview branch
 selection can be configured separately in Cloudflare.
 
-This is the simplest option for this static archive. Remove the Firebase
-workflows when switching; connecting Cloudflare does not disable GitHub Actions.
+This is the simplest option for this static archive. Connecting Cloudflare does
+not disable GitHub Actions. The Cloudflare Workers & Pages GitHub App installation
+controls repository access in GitHub Settings > Applications > Installed GitHub
+Apps > Configure. Prefer access to selected repositories. User authorization is
+separate from the installation. The Pages project in Cloudflare controls which
+repository and branches deploy; no GitHub Actions YAML is required.
+
+Build output and supported runtime settings can be versioned in `wrangler.jsonc`
+(for example `pages_build_output_dir`). App installation, repository connection
+and automatic branch deployment controls remain outside that file.
 
 ### GitHub Actions with Direct Upload
 
@@ -69,14 +77,26 @@ deployment mechanisms for the same change.
 
 ## Cutover prerequisites
 
-- Disable or remove both Firebase workflows before triggering remote migration
-  activity, if Firebase deployments must not run. Do not assume that adding a
-  Cloudflare workflow disables them.
+- Before pushing or opening a PR, disable both Firebase workflows in GitHub's
+  Actions UI and cancel any queued or running deployments. This prevents versions
+  on other branches from deploying while the removal is being merged. This is
+  a remote administrative step, not accomplished by deleting local YAML files.
+- Keep the current Firebase Hosting site and custom domain serving traffic while
+  Pages is prepared. Disabling CI deployment does not require deleting hosting.
+- Grant the Cloudflare GitHub App access to this repository, create the Pages
+  project, and set production branch `master`. Verify which branch is being
+  deployed; the migrated files initially live on `migrate-cf-pages`.
 - Verify a Pages preview: sitemap URLs, trailing slashes, assets, and HTTP 404
   for nonexistent paths. Keep `public/404.html` at the root.
-- Add `archiv.phoenixrise.cz` as a Pages custom domain before changing its DNS.
+- After preview verification, merge the migrated content to `master`, verify the
+  Pages production deployment, and add `archiv.phoenixrise.cz` as a Pages custom
+  domain before changing its DNS. For a zone managed in Cloudflare, confirming
+  the custom-domain DNS record can perform the DNS cutover itself.
 - Remove Firebase configuration and unused credentials once Firebase deployment
-  and rollback are no longer needed.
+  and rollback are no longer needed. Removing the GitHub secret does not revoke
+  the underlying Google service-account key. Revoke only the deployment key after
+  checking whether it is shared; do not delete an entire Firebase project or
+  service account merely to disconnect this repository.
 
 ## Official references
 
@@ -84,3 +104,8 @@ deployment mechanisms for the same change.
 - [Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/)
 - [Branch deployment controls](https://developers.cloudflare.com/pages/configuration/branch-build-controls/)
 - [Direct Upload with CI](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/)
+- [GitHub App access](https://developers.cloudflare.com/pages/configuration/git-integration/github-integration/)
+- [Wrangler configuration](https://developers.cloudflare.com/pages/functions/wrangler-configuration/)
+- [Firebase GitHub integration](https://firebase.google.com/docs/hosting/github-integration)
+- [Disable GitHub workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows)
+- [Pages custom domains](https://developers.cloudflare.com/pages/configuration/custom-domains/)
