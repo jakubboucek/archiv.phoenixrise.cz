@@ -1,0 +1,10 @@
+{
+  "name": "archiv-phoenixrise-cz",
+  "compatibility_date": "2026-11-28",
+  "previews": {},
+  "assets": {
+    "directory": "./public",
+    "html_handling": "force-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
