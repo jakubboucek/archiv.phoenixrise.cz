@@ -4,12 +4,12 @@
 
 The repository contains a ready-to-publish static archive in `public/`, with
 HTML pages stored as `path.html`, a root `index.html` and a root `404.html`. No
-site build or path conversion is required. This branch tests the original export
-layout using Workers URL handling.
+site build is required. Workers maps public URLs to the corresponding HTML files.
 
-Cloudflare Workers Static Assets is configured in `wrangler.jsonc`. This branch
-contains no Firebase configuration or deployment workflows. Remote hosting,
-Git integration, workflow enablement and credentials have not been inspected.
+Cloudflare Workers Static Assets is configured in `wrangler.jsonc`. The repository
+contains no Firebase configuration or deployment workflows. Git integration,
+custom domains, workflow enablement and credentials are managed separately in
+Cloudflare and GitHub.
 
 ## Workers Static Assets
 
@@ -49,8 +49,8 @@ Wrangler 4.169.0's preview handler unconditionally builds an entry; its fallback
 `templates/no-op-worker.js` returns that exact body. Navigation asset preference
 bypasses the script and serves the custom 404. This is a preview limitation, not
 an intended general contract for an assets-only production site. Verify production
-separately after deployment of the same configuration; the previously inspected
-production URL served different routing and is not a controlled comparison.
+separately using the same configuration; a preview test does not establish
+production behavior.
 
 ## Git-connected Workers Builds
 
@@ -85,9 +85,9 @@ only for preview builds. See [Preview configuration](https://developers.cloudfla
    and cancel any queued/running deployments separately. Other branches may still
    contain the workflow YAML; local deletion does not disable remote workflows.
 2. Keep Firebase Hosting serving traffic while preparing Workers.
-3. Connect the repository to Workers Builds and verify a
-   preview of the migrated branch: sitemap URLs, trailing slashes, assets and 404.
-4. Merge the migration to `master`, verify the Worker production deployment, then
+3. Connect the repository to Workers Builds and verify a branch preview:
+   sitemap URLs, trailing slashes, assets and 404.
+4. Merge the Workers configuration to `master`, verify the production deployment, then
    configure the custom domain and DNS using Workers' domain setup.
 5. Revoke unused Firebase deployment credentials after the rollback window.
    Removing the GitHub secret does not revoke its Google service-account key;

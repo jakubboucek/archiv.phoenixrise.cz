@@ -3,8 +3,7 @@ Static archive of https://archiv.phoenixrise.cz/
 
 HTML pages are stored as `public/path.html`; the root page is `public/index.html`.
 Workers' `assets.html_handling: "force-trailing-slash"` serves the existing public
-URLs ending in `/` from these files. Deploy `public/` directly, without a build or
-file-renaming step. This branch tests that original export layout on Workers.
+URLs ending in `/` from these files. Deploy `public/` directly; no build is needed.
 
 `public/404.html` provides a Czech error message and a home-page link, using
 Firebase-derived styling. Workers uses it with `assets.not_found_handling: "404-page"`.
