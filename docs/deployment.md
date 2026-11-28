@@ -18,8 +18,9 @@ The root `wrangler.jsonc` contains:
 
 ```json
 {
-  "name": "archive-phoenixrise-cz",
+  "name": "archiv-phoenixrise-cz",
   "compatibility_date": "2026-11-28",
+  "previews": {},
   "assets": {
     "directory": "./public",
     "html_handling": "force-trailing-slash",
@@ -57,6 +58,13 @@ production deploy command. The current Workers Builds documentation uses
 `npx wrangler preview` by default. Pin Wrangler through a development dependency
 and lockfile for reproducible tooling if adopting this workflow; Node tooling
 uploads files, it does not build the archive.
+
+`npx wrangler preview` uses the top-level `"previews": {}` block configured for
+this assets-only site. No separate preview bindings are needed.
+Assets and compatibility settings remain at the top level. A successful
+`wrangler deploy --dry-run` does not validate the separate preview command.
+Keep the production deploy command set to `npx wrangler deploy`; use preview
+only for preview builds. See [Preview configuration](https://developers.cloudflare.com/workers/previews/configuration/).
 
 ## Cutover
 
